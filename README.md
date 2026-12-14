@@ -48,6 +48,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:47321/v1/code?accoun
 # {"account":"qa@example.com","code":"123456","expiresIn":17}
 ```
 
+- Use `http://127.0.0.1:47321`. The API does not listen on IPv6, so `localhost` can fail in clients that try `::1`
+  first.
 - `account` is the name shown in the list (the account name, or the service name when there is none), matched
   exactly and decoded like a form: send `+` in a name as `%2B` (a bare `+` means a space).
 - Answers: `401` wrong or missing token, `403` a browser request (`Origin` header) or a `Host` other than

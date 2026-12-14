@@ -48,6 +48,7 @@ curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:47321/v1/code?accoun
 # {"account":"qa@example.com","code":"123456","expiresIn":17}
 ```
 
+- Dùng `http://127.0.0.1:47321`. API không nghe trên IPv6, nên `localhost` có thể lỗi với client thử `::1` trước.
 - `account` là tên hiện trong danh sách (tên tài khoản, hoặc tên dịch vụ khi không có tên tài khoản), so khớp
   chính xác và giải mã như form: dấu `+` trong tên gửi thành `%2B` (`+` trần là dấu cách).
 - Mã trả về: `401` thiếu hoặc sai token, `403` request từ trình duyệt (có header `Origin`) hoặc `Host` khác
