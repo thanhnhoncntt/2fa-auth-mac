@@ -129,8 +129,10 @@ public final class AccountBook {
         return account
     }
 
-    /// Renames an account; with `profile`, also moves it to that profile.
-    public func update(_ id: UUID, issuer: String, name: String, group: String, profile: String? = nil) throws {
+    /// Renames an account; with `profile`, also moves it to that profile; with `apiEnabled`, sets whether the local
+    /// API may read its code.
+    public func update(_ id: UUID, issuer: String, name: String, group: String, profile: String? = nil,
+                       apiEnabled: Bool? = nil) throws {
         guard let index = accounts.firstIndex(where: { $0.id == id }) else { throw OtpError(L("Account not found")) }
         var next = accounts
         (next[index].issuer, next[index].name, next[index].group) = try Self.cleanNames(issuer, name, group)
@@ -140,6 +142,7 @@ public final class AccountBook {
             }
             next[index].profile = profile
         }
+        if let apiEnabled { next[index].apiEnabled = apiEnabled }
         try save(next)
     }
 

@@ -31,6 +31,33 @@ Khóa nằm trong Keychain của máy, không lên mạng.
 - ⚙ Thiết lập còn có sao lưu có mật khẩu của riêng 2FA Auth (tất cả hoặc vài profile; khi khôi phục chọn profile nào
   lấy lại và vào đâu, không xoá gì), ngôn ngữ, khoá Touch ID và mở khi đăng nhập.
 
+## API cục bộ (cho công cụ test)
+
+Mặc định tắt. Cho một công cụ test trên máy Mac này đọc mã hiện tại của các tài khoản bạn chọn, ví dụ để test
+end-to-end có bước đăng nhập 2FA.
+
+1. ⚙ Thiết lập → **API cục bộ (cho công cụ test)**. Lần đầu bật, app ghi một token ngẫu nhiên vào
+   `~/.config/2fa-auth/api-token` (thư mục `0700`, file `0600`), các lần sau dùng lại.
+2. Chuột phải vào tài khoản → Sửa → tick **Cho phép API cục bộ**. Các tài khoản khác API không thấy.
+
+```sh
+TOKEN=$(cat ~/.config/2fa-auth/api-token)
+curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:47321/v1/accounts
+# {"accounts":[{"account":"qa@example.com","digits":6,"issuer":"Example","period":30}]}
+curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:47321/v1/code?account=qa%40example.com"
+# {"account":"qa@example.com","code":"123456","expiresIn":17}
+```
+
+- `account` là tên hiện trong danh sách (tên tài khoản, hoặc tên dịch vụ khi không có tên tài khoản), so khớp
+  chính xác và giải mã như form: dấu `+` trong tên gửi thành `%2B` (`+` trần là dấu cách).
+- Mã trả về: `401` thiếu hoặc sai token, `403` request từ trình duyệt (có header `Origin`) hoặc `Host` khác
+  `127.0.0.1:47321` / `localhost:47321`, `404` không có hoặc chưa cho phép, `409` hai tài khoản được phép trùng tên,
+  `423` đang bật khoá Touch ID và app đang khoá, `405` mọi method khác `GET`.
+- Bảo mật: chỉ nghe trên `127.0.0.1`, không ra mạng. Không bao giờ trả khóa, chỉ trả mã hiện tại. Log (Console,
+  subsystem `local.twofa-auth`) chỉ có method, path, tên tài khoản và status, không có mã hay token. Ai đọc được file
+  token thì đọc được mã của các tài khoản đã cho phép: chỉ cho phép tài khoản test. Muốn đổi token, xoá file rồi tắt
+  và bật lại API.
+
 ## Build
 
 ```sh

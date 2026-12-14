@@ -31,6 +31,33 @@ app, an image. Keys stay in your Keychain, offline.
 - ⚙ Settings also has the password-protected backup of 2FA Auth itself (every profile or only some; restore picks
   which profiles come back and where, and never deletes anything), language, Touch ID lock and open at login.
 
+## Local API (for test tools)
+
+Off by default. It lets a test tool on this Mac read the current code of accounts you choose, for example for
+end-to-end tests that sign in with 2FA.
+
+1. ⚙ Settings → **Local API (for test tools)**. The first time, the app writes a random token to
+   `~/.config/2fa-auth/api-token` (folder `0700`, file `0600`) and reuses it afterwards.
+2. Right-click an account → Edit → tick **Allow local API**. Other accounts stay invisible to the API.
+
+```sh
+TOKEN=$(cat ~/.config/2fa-auth/api-token)
+curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:47321/v1/accounts
+# {"accounts":[{"account":"qa@example.com","digits":6,"issuer":"Example","period":30}]}
+curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:47321/v1/code?account=qa%40example.com"
+# {"account":"qa@example.com","code":"123456","expiresIn":17}
+```
+
+- `account` is the name shown in the list (the account name, or the service name when there is none), matched
+  exactly and decoded like a form: send `+` in a name as `%2B` (a bare `+` means a space).
+- Answers: `401` wrong or missing token, `403` a browser request (`Origin` header) or a `Host` other than
+  `127.0.0.1:47321` / `localhost:47321`, `404` unknown or not allowed, `409` two allowed accounts with that name,
+  `423` the Touch ID lock is on and the app is locked, `405` anything but `GET`.
+- Security: it listens on `127.0.0.1` only, never on the network. It never returns a key, only the current code.
+  The log (Console, subsystem `local.twofa-auth`) holds method, path, account name and status, never the code or the
+  token. Anyone who can read the token file can read the codes of the allowed accounts: allow only test accounts.
+  To change the token, delete the file and turn the API off and on.
+
 ## Build
 
 ```sh

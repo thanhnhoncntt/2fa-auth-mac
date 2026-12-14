@@ -403,6 +403,15 @@ private struct FormSheet: View {
                         .font(.system(.body, design: .monospaced))
                 }
             }
+            if isEdit {
+                Section {
+                    Toggle(L("Allow local API"), isOn: $model.form.apiEnabled).toggleStyle(.checkbox)
+                } footer: {
+                    Text(model.localAPIEnabled
+                         ? L("A test tool on this Mac can read this account's current code (never its key).")
+                         : L("Takes effect once Local API is on in Settings."))
+                }
+            }
             if case .edit(let id) = model.form.mode {
                 Section {
                     Button(L("Delete Account"), role: .destructive) {
@@ -526,6 +535,18 @@ struct SettingsView: View {
                     Text(L("Asks for Touch ID or the Mac password before showing codes, and locks again after 5 minutes away."))
                 }
                 Toggle(L("Open at Login"), isOn: Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
+            }
+
+            Section {
+                Toggle(isOn: Binding(get: { model.localAPIEnabled }, set: { model.setLocalAPIEnabled($0) })) {
+                    Text(L("Local API (for test tools)"))
+                    Text(L("Lets a test tool on this Mac read the current code of accounts with Allow local API ticked. Listens on 127.0.0.1:%ld only.", Int(LocalAPI.port)))
+                }
+            } footer: {
+                if model.localAPIEnabled {
+                    Text(L("Token for the Authorization: Bearer header: %@", "~/.config/2fa-auth/api-token"))
+                        .textSelection(.enabled)
+                }
             }
         }
         .formStyle(.grouped)

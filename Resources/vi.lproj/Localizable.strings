@@ -171,3 +171,13 @@
 "Drag a box around a QR code anywhere on screen (⌥⇧Q). The arrow: type a setup key instead (⌘N)." = "Kéo khung quanh mã QR ở bất kỳ đâu trên màn hình (⌥⇧Q). Mũi tên: nhập khóa thiết lập (⌘N).";
 "Click Scan QR and drag a box around a QR code on screen, or type a setup key with ⌘N." = "Bấm Quét QR rồi kéo khung quanh mã QR trên màn hình, hoặc nhập khóa thiết lập bằng ⌘N.";
 "Their own profiles" = "Giữ profile cũ";
+
+/* Local API for test tools */
+"Allow local API" = "Cho phép API cục bộ";
+"A test tool on this Mac can read this account's current code (never its key)." = "Công cụ test trên máy Mac này đọc được mã hiện tại của tài khoản này (không bao giờ đọc được khóa).";
+"Takes effect once Local API is on in Settings." = "Có hiệu lực khi bật API cục bộ trong Thiết lập.";
+"Local API (for test tools)" = "API cục bộ (cho công cụ test)";
+"Lets a test tool on this Mac read the current code of accounts with Allow local API ticked. Listens on 127.0.0.1:%ld only." = "Cho công cụ test trên máy Mac này đọc mã hiện tại của các tài khoản đã tick Cho phép API cục bộ. Chỉ nghe trên 127.0.0.1:%ld.";
+"Token for the Authorization: Bearer header: %@" = "Token cho header Authorization: Bearer: %@";
+"Could not create the API token file" = "Không tạo được file token của API";
+"Could not start the local API: port %ld is in use or not allowed" = "Không bật được API cục bộ: cổng %ld đang bị dùng hoặc không được phép";

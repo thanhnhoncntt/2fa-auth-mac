@@ -4,6 +4,7 @@ import AppKit
 import LocalAuthentication
 import ServiceManagement
 import Observation
+import OSLog
 import SwiftUI
 import TwoFACore
 import UniformTypeIdentifiers
@@ -15,6 +16,7 @@ struct FormState: Equatable {
     var name = ""
     var group = ""
     var profile = ""
+    var apiEnabled = false
     var secret = ""
     /// Set when the form was filled from a scanned QR code; its key is used as is and not shown.
     var fromQr: AccountDraft?
@@ -37,6 +39,9 @@ struct BackupState: Equatable {
     var restoreProfiles: Set<String> = []
     var restoreInto: String?
 }
+
+/// The local API's request log: method, path, account label and status only. Never the token, the code or a key.
+private let localAPILog = Logger(subsystem: "local.twofa-auth", category: "LocalAPI")
 
 struct Toast: Equatable {
     let message: String
@@ -81,6 +86,10 @@ final class AppModel {
     @ObservationIgnored private var autoLock = AutoLock(after: 5 * 60)
     @ObservationIgnored private var unlocking = false
     private static let lockKey = "lockWithTouchID"
+    /// Optional local API (off by default) for test tools on this Mac; see `setLocalAPIEnabled`.
+    private(set) var localAPIEnabled = UserDefaults.standard.bool(forKey: AppModel.localAPIKey)
+    @ObservationIgnored private var localAPI: LocalAPIServer?
+    private static let localAPIKey = "localAPIEnabled"
     /// Bumped every time the window comes up, so the search field can take focus again.
     private(set) var openCount = 0
 
@@ -220,7 +229,7 @@ final class AppModel {
 
     func startEdit(_ account: Account) {
         form = FormState(mode: .edit(account.id), issuer: account.issuer, name: account.name, group: account.group,
-                         profile: account.profile)
+                         profile: account.profile, apiEnabled: account.apiEnabled)
         formOpen = true
     }
 
@@ -244,7 +253,8 @@ final class AppModel {
                 showToast(L("Added %@", account.label))
             case .edit(let id):
                 let moved = accounts.first { $0.id == id }?.profile != form.profile
-                try book.update(id, issuer: form.issuer, name: form.name, group: form.group, profile: form.profile)
+                try book.update(id, issuer: form.issuer, name: form.name, group: form.group, profile: form.profile,
+                                apiEnabled: form.apiEnabled)
                 showToast(moved ? L("Moved to %@", title(of: form.profile)) : L("Saved"))
             }
             let added = form.mode == .add ? form.profile : nil
@@ -626,6 +636,66 @@ final class AppModel {
         relaunch.arguments = ["-c", "sleep 0.7; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
         try? relaunch.run()
         NSApp.terminate(nil)
+    }
+
+    // MARK: local API
+
+    /// Turns the local API on or off. On creates (or reuses) the token file and listens on 127.0.0.1:47321 only.
+    func setLocalAPIEnabled(_ on: Bool) {
+        localAPIEnabled = on
+        UserDefaults.standard.set(on, forKey: Self.localAPIKey)
+        if on { startLocalAPI() } else { stopLocalAPI() }
+    }
+
+    /// At launch, when the user left it on.
+    func startLocalAPIIfEnabled() {
+        if localAPIEnabled { startLocalAPI() }
+    }
+
+    private func startLocalAPI() {
+        guard localAPI == nil else { return }
+        let token: String
+        do { token = try APIToken.loadOrCreate() } catch {
+            localAPIFailed(L("Could not create the API token file"))
+            return
+        }
+        let server = LocalAPIServer(token: token, snapshot: { [weak self] in
+            guard let self else { return .init(accounts: [], locked: true) }
+            return await self.localAPISnapshot()
+        }, log: { entry in
+            localAPILog.info("\(entry.method, privacy: .public) \(entry.path, privacy: .public) account=\(entry.account ?? "-", privacy: .public) status=\(entry.status, privacy: .public)")
+        })
+        localAPI = server
+        do {
+            try server.start { [weak self, weak server] state in
+                guard case .failed = state else { return }
+                Task { @MainActor in
+                    guard let self, let server, self.localAPI === server else { return }
+                    self.localAPIFailed(L("Could not start the local API: port %ld is in use or not allowed", Int(LocalAPI.port)))
+                }
+            }
+        } catch {
+            localAPIFailed(L("Could not start the local API: port %ld is in use or not allowed", Int(LocalAPI.port)))
+        }
+    }
+
+    private func stopLocalAPI() {
+        localAPI?.stop()
+        localAPI = nil
+    }
+
+    private func localAPIFailed(_ message: String) {
+        stopLocalAPI()
+        localAPIEnabled = false
+        UserDefaults.standard.set(false, forKey: Self.localAPIKey)
+        showToast(message, error: true, seconds: 8)
+    }
+
+    /// What one API request may see. Locked follows the Touch ID lock, including the 5 minutes away that the UI
+    /// only notices when the user comes back.
+    private func localAPISnapshot() -> LocalAPIServer.Snapshot {
+        if lockEnabled && autoLock.isExpired(at: Date()) { isLocked = true }
+        return .init(accounts: accounts, locked: lockEnabled && isLocked)
     }
 
     func setLaunchAtLogin(_ on: Bool) {

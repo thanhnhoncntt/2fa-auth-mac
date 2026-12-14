@@ -12,9 +12,12 @@ public struct Account: Codable, Identifiable, Equatable, Sendable {
     public var algorithm: Algorithm
     /// The profile (separate account list) it belongs to; "" is the default profile.
     public var profile: String
+    /// Whether the local API (for test tools on this Mac) may read this account's code. Off unless the user ticks it.
+    public var apiEnabled: Bool
 
     public init(id: UUID = UUID(), issuer: String = "", name: String = "", group: String = "", secret: String,
-                digits: Int = 6, period: Int = 30, algorithm: Algorithm = .SHA1, profile: String = "") {
+                digits: Int = 6, period: Int = 30, algorithm: Algorithm = .SHA1, profile: String = "",
+                apiEnabled: Bool = false) {
         self.id = id
         self.issuer = issuer
         self.name = name
@@ -24,11 +27,15 @@ public struct Account: Codable, Identifiable, Equatable, Sendable {
         self.period = period
         self.algorithm = algorithm
         self.profile = profile
+        self.apiEnabled = apiEnabled
     }
 
-    private enum CodingKeys: String, CodingKey { case id, issuer, name, group, secret, digits, period, algorithm, profile }
+    private enum CodingKeys: String, CodingKey {
+        case id, issuer, name, group, secret, digits, period, algorithm, profile, apiEnabled
+    }
 
     /// Lists and backups saved before profiles existed have no "profile": those accounts are in the default one.
+    /// Ones saved before the local API existed have no "apiEnabled": the API cannot read them.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
@@ -40,6 +47,7 @@ public struct Account: Codable, Identifiable, Equatable, Sendable {
         period = try c.decode(Int.self, forKey: .period)
         algorithm = try c.decode(Algorithm.self, forKey: .algorithm)
         profile = try c.decodeIfPresent(String.self, forKey: .profile) ?? ""
+        apiEnabled = try c.decodeIfPresent(Bool.self, forKey: .apiEnabled) ?? false
     }
 
     /// "Google (alex@example.com)", or whichever of the two names exists.

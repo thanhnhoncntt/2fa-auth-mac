@@ -32,6 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Out of the way while the user picks a QR region, without quitting.
         model.hideWindow = { NSApp.hide(nil) }
         model.openSettingsWindow = { [weak self] in self?.showSettings() }
+        // The local API never runs in `--demo`: it would share the real app's port and settings.
+        if !CommandLine.arguments.contains("--demo") { model.startLocalAPIIfEnabled() }
 
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 520),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
