@@ -12,7 +12,7 @@ Khóa nằm trong Keychain của máy, không lên mạng.
 
 ## Cài đặt
 
-1. Tải **2FA-Auth-0.3.zip** ở [Releases](https://github.com/thanhnhoncntt/2fa-auth-mac/releases/latest)
+1. Tải **2FA-Auth-0.4.zip** ở [Releases](https://github.com/thanhnhoncntt/2fa-auth-mac/releases/latest)
    (macOS 14+, chip Apple và Intel), kéo **2FA Auth.app** vào **Applications**.
 2. App chưa được Apple công chứng nên lần đầu bị chặn: bấm **Xong**, rồi
    **Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Vẫn mở**. Chỉ một lần.
@@ -58,6 +58,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:47321/v1/code?accoun
   subsystem `local.twofa-auth`) chỉ có method, path, tên tài khoản và status, không có mã hay token. Ai đọc được file
   token thì đọc được mã của các tài khoản đã cho phép: chỉ cho phép tài khoản test. Muốn đổi token, xoá file rồi tắt
   và bật lại API.
+
+Hướng dẫn đầy đủ, ví dụ client và xử lý lỗi: [docs/local-api.md](docs/local-api.md).
 
 ## Build
 

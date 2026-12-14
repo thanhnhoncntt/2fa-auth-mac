@@ -12,7 +12,7 @@ app, an image. Keys stay in your Keychain, offline.
 
 ## Install
 
-1. Download **2FA-Auth-0.3.zip** from [Releases](https://github.com/thanhnhoncntt/2fa-auth-mac/releases/latest)
+1. Download **2FA-Auth-0.4.zip** from [Releases](https://github.com/thanhnhoncntt/2fa-auth-mac/releases/latest)
    (macOS 14+, Apple Silicon and Intel) and drag **2FA Auth.app** into **Applications**.
 2. The app is not notarized, so the first launch is blocked: click **Done**, then
    **System Settings → Privacy & Security → Open Anyway**. Once only.
@@ -59,6 +59,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:47321/v1/code?accoun
   The log (Console, subsystem `local.twofa-auth`) holds method, path, account name and status, never the code or the
   token. Anyone who can read the token file can read the codes of the allowed accounts: allow only test accounts.
   To change the token, delete the file and turn the API off and on.
+
+Full setup guide, client example and troubleshooting: [docs/local-api.md](docs/local-api.md).
 
 ## Build
 
